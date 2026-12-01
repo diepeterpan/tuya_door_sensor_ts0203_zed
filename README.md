@@ -143,6 +143,9 @@
 	- Добавлена повторная отложенная передача команды `OnOff`, если устройство не в сети и требуется `rejoin`. Проверка статуса сети выполняется 3 раза с паузой в 1 секунду. Если за это время датчик не присоединился к сети, то попытки отправить команду прекращаются.
 - 1.0.06
     - Изменен начальный `Poll rate` с 3-х секунд на 1-ну.
+- 1.1.08
+    - Added 4x IAS Zone status notification sends (10 ms apart) on open/close when `Switch actions` is set to `ON` or `OFF` for improved reliability on weak networks.
+    - When `Switch actions` is set to `TOGGLE`, only 1 notification is sent (no repeats) to prevent out-of-sync toggling.
 
 [Наверх](#Top)
 

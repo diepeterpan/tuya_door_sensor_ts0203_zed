@@ -59,6 +59,8 @@ void door_ias(bool open) {
     g_iasStatusChangeNoti.zoneId = ZONE_TYPE_CONTACT_SWITCH;
 
     zcl_iasZone_statusChangeNotificationCmd(APP_ENDPOINT1, &g_iasDstEpInfo, TRUE, &g_iasStatusChangeNoti);
-    g_iasRepeatCount = 2;
-    TL_ZB_TIMER_SCHEDULE(door_ias_repeat_cb, NULL, 10);
+    if (zcl_onOffSwitchCfgAttrGet().switchActions != ZCL_SWITCH_ACTION_TOGGLE) {
+        g_iasRepeatCount = 3;
+        TL_ZB_TIMER_SCHEDULE(door_ias_repeat_cb, NULL, 10);
+    }
 }
