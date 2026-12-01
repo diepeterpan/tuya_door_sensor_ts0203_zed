@@ -23,29 +23,42 @@ void fillIASAddress(epInfo_t* pdstEpInfo) {
     }
 }
 
+static epInfo_t g_iasDstEpInfo;
+static zoneStatusChangeNoti_t g_iasStatusChangeNoti;
+static u8 g_iasRepeatCount = 0;
+
+static s32 door_ias_repeat_cb(void *arg) {
+    if (g_iasRepeatCount > 0) {
+        zcl_iasZone_statusChangeNotificationCmd(APP_ENDPOINT1, &g_iasDstEpInfo, TRUE, &g_iasStatusChangeNoti);
+        g_iasRepeatCount--;
+        if (g_iasRepeatCount > 0) {
+            return 10;
+        }
+    }
+    return -1;
+}
+
 void door_ias(bool open) {
 
     uint16_t len;
-    epInfo_t dstEpInfo;
-    zoneStatusChangeNoti_t statusChangeNotification;
 
-    fillIASAddress(&dstEpInfo);
+    fillIASAddress(&g_iasDstEpInfo);
 
-    zcl_getAttrVal(APP_ENDPOINT1, ZCL_CLUSTER_SS_IAS_ZONE, ZCL_ATTRID_ZONE_STATUS, &len, (u8*) &statusChangeNotification.zoneStatus);
-    zcl_getAttrVal(APP_ENDPOINT1, ZCL_CLUSTER_SS_IAS_ZONE, ZCL_ATTRID_ZONE_ID, &len, &statusChangeNotification.zoneId);
+    zcl_getAttrVal(APP_ENDPOINT1, ZCL_CLUSTER_SS_IAS_ZONE, ZCL_ATTRID_ZONE_STATUS, &len, (u8*) &g_iasStatusChangeNoti.zoneStatus);
+    zcl_getAttrVal(APP_ENDPOINT1, ZCL_CLUSTER_SS_IAS_ZONE, ZCL_ATTRID_ZONE_ID, &len, (u8*) &g_iasStatusChangeNoti.zoneId);
 
     if (open) {
-        statusChangeNotification.zoneStatus |= ZONE_STATUS_BIT_ALARM1;
+        g_iasStatusChangeNoti.zoneStatus |= ZONE_STATUS_BIT_ALARM1;
     } else {
-        statusChangeNotification.zoneStatus &= ~ZONE_STATUS_BIT_ALARM1;
+        g_iasStatusChangeNoti.zoneStatus &= ~ZONE_STATUS_BIT_ALARM1;
     }
 
-    zcl_setAttrVal(APP_ENDPOINT1, ZCL_CLUSTER_SS_IAS_ZONE, ZCL_ATTRID_ZONE_STATUS, (u8*) &statusChangeNotification.zoneStatus);
-    statusChangeNotification.extStatus = 0;
-    statusChangeNotification.delay = 0;
-    statusChangeNotification.zoneId = ZONE_TYPE_CONTACT_SWITCH;
+    zcl_setAttrVal(APP_ENDPOINT1, ZCL_CLUSTER_SS_IAS_ZONE, ZCL_ATTRID_ZONE_STATUS, (u8*) &g_iasStatusChangeNoti.zoneStatus);
+    g_iasStatusChangeNoti.extStatus = 0;
+    g_iasStatusChangeNoti.delay = 0;
+    g_iasStatusChangeNoti.zoneId = ZONE_TYPE_CONTACT_SWITCH;
 
-    zcl_iasZone_statusChangeNotificationCmd(APP_ENDPOINT1, &dstEpInfo, TRUE, &statusChangeNotification);
-
+    zcl_iasZone_statusChangeNotificationCmd(APP_ENDPOINT1, &g_iasDstEpInfo, TRUE, &g_iasStatusChangeNoti);
+    g_iasRepeatCount = 2;
+    TL_ZB_TIMER_SCHEDULE(door_ias_repeat_cb, NULL, 10);
 }
-
